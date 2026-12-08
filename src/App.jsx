@@ -28,7 +28,7 @@ function readBookings() {
 function asList(value) {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object") {
-    for (const key of ["states", "cities", "restaurants", "data", "results"]) {
+    for (const key of ["states", "cities", "restaurants", "data", "results", "value"]) {
       if (Array.isArray(value[key])) return value[key];
     }
   }
@@ -69,6 +69,8 @@ function App() {
   const [cities, setCities] = useState([]);
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
+  const [stateOpen, setStateOpen] = useState(false);
+  const [cityOpen, setCityOpen] = useState(false);
   const [restaurants, setRestaurants] = useState([]);
   const [loadingStates, setLoadingStates] = useState(true);
   const [loadingCities, setLoadingCities] = useState(false);
@@ -216,18 +218,24 @@ function App() {
           <form className="search-card" onSubmit={searchRestaurants}>
             <div className="search-card-top"><span className="search-kicker">Start with a location</span><span className="step-count">01 <span>/ 02</span></span></div>
             <div className="location-fields">
-              <div id="state" className="field">
-                <label htmlFor="state-select">
-                  <span className="field-label"><MapPin size={14} /> State</span>
-                  <span className="select-wrap"><select id="state-select" value={state} onChange={(event) => setState(event.target.value)} disabled={loadingStates}><option value="">{loadingStates ? "Loading states..." : "Choose a state"}</option>{states.map((item) => <option value={item} key={item}>{item}</option>)}</select><ChevronDown size={16} /></span>
-                </label>
+              <div id="state" className="field" onClick={() => setStateOpen((open) => !open)}>
+                <span className="field-label"><MapPin size={14} /> State</span>
+                <button className="select-wrap location-trigger" type="button" aria-haspopup="listbox" aria-expanded={stateOpen} aria-controls="state-options" disabled={loadingStates}>
+                  <span>{state || (loadingStates ? "Loading states..." : "Choose a state")}</span><ChevronDown size={16} />
+                </button>
+                {stateOpen && <ul id="state-options" className="location-options" role="listbox">
+                  {states.map((item) => <li key={item}><button type="button" role="option" aria-selected={state === item} onClick={(event) => { event.stopPropagation(); setState(item); setCityOpen(false); setStateOpen(false); }}>{item}</button></li>)}
+                </ul>}
               </div>
               <span className="field-divider" />
-              <div id="city" className="field">
-                <label htmlFor="city-select">
-                  <span className="field-label"><MapPin size={14} /> City</span>
-                  <span className="select-wrap"><select id="city-select" value={city} onChange={(event) => setCity(event.target.value)} disabled={!state || loadingCities}><option value="">{!state ? "Choose a state first" : loadingCities ? "Loading cities..." : "Choose a city"}</option>{cities.map((item) => <option value={item} key={item}>{item}</option>)}</select><ChevronDown size={16} /></span>
-                </label>
+              <div id="city" className="field" onClick={() => setCityOpen((open) => !open)}>
+                <span className="field-label"><MapPin size={14} /> City</span>
+                <button className="select-wrap location-trigger" type="button" aria-haspopup="listbox" aria-expanded={cityOpen} aria-controls="city-options" disabled={!state || loadingCities}>
+                  <span>{city || (!state ? "Choose a state first" : loadingCities ? "Loading cities..." : "Choose a city")}</span><ChevronDown size={16} />
+                </button>
+                {cityOpen && <ul id="city-options" className="location-options" role="listbox">
+                  {cities.map((item) => <li key={item}><button type="button" role="option" aria-selected={city === item} onClick={(event) => { event.stopPropagation(); setCity(item); setCityOpen(false); }}>{item}</button></li>)}
+                </ul>}
               </div>
               <button className="search-button" type="submit" disabled={loadingRestaurants}><Search size={18} /><span>{loadingRestaurants ? "Searching..." : "Find restaurants"}</span><ArrowRight size={17} /></button>
             </div>
@@ -266,10 +274,10 @@ function App() {
       </main>}
 
       {page === "bookings" && <main className="inner-page bookings-page">
-        <div className="results-heading"><div><p className="eyebrow">Your plans, all in one place</p><h1>My <em>reservations</em></h1><p className="results-location">Every good meal starts here.</p></div><span className="results-total">{bookings.length} saved</span></div>
+        <div className="results-heading"><div><p className="eyebrow">Your plans, all in one place</p><h1>My <em>Bookings</em></h1><p className="results-location">Every good meal starts here.</p></div><span className="results-total">{bookings.length} saved</span></div>
         {bookings.length ? <div className="booking-list">{[...bookings].sort((a, b) => new Date(a.date) - new Date(b.date)).map((booking) => <article className="booking-card" key={booking.id}>
           <div className="booking-date"><span>{new Date(`${booking.date}T12:00:00`).toLocaleDateString("en-US", { month: "short" })}</span><strong>{new Date(`${booking.date}T12:00:00`).getDate()}</strong><small>{new Date(`${booking.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })}</small></div>
-          <div className="booking-details"><span className="confirmed"><Check size={12} /> Confirmed</span><h2>{booking.restaurant?.name || "Restaurant"}</h2><p><MapPin size={14} /> {[booking.restaurant?.address, booking.restaurant?.city, booking.restaurant?.state].filter(Boolean).join(", ")}</p><div className="booking-meta"><span><Clock3 size={14} /> {booking.time}</span><span><Users size={14} /> {booking.guests} {booking.guests === 1 ? "guest" : "guests"}</span></div></div>
+          <div className="booking-details"><span className="confirmed"><Check size={12} /> Confirmed</span><h3>{booking.restaurant?.name || "Restaurant"}</h3><p><MapPin size={14} /> {[booking.restaurant?.address, booking.restaurant?.city, booking.restaurant?.state].filter(Boolean).join(", ")}</p><div className="booking-meta"><span><Clock3 size={14} /> {booking.time}</span><span><Users size={14} /> {booking.guests} {booking.guests === 1 ? "guest" : "guests"}</span></div></div>
           <button className="cancel-button" onClick={() => cancelBooking(booking.id)}>Cancel reservation</button>
         </article>)}</div> : <div className="empty-state"><span className="empty-mark">✳</span><h2>Your table is waiting.</h2><p>When you book a restaurant, you’ll find all the details right here.</p><button className="dark-button" onClick={() => navigate("home")}>Find a restaurant <ArrowRight size={16} /></button></div>}
       </main>}
