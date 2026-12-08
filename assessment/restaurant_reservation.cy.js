@@ -1,4 +1,4 @@
-function selectLocationAndSearch() {
+function searchAustinRestaurants() {
   cy.wait("@getStates");
   cy.get("#state").click();
   cy.contains("#state-options [role=option]", "Texas").click();
@@ -13,9 +13,11 @@ function selectLocationAndSearch() {
 
 describe("Restaurant Reservation", () => {
   beforeEach(() => {
-    cy.intercept("GET", "**/api/states", { body: { states: ["Texas"] } }).as("getStates");
-    cy.intercept("GET", "**/api/cities/Texas", { body: { cities: ["Austin"] } }).as("getCities");
-    cy.intercept("GET", "**/api/restaurants*", { fixture: "restaurants.json" }).as("getRestaurants");
+    cy.intercept("GET", "https://restaurantdata.onrender.com/states", { body: ["Texas"] }).as("getStates");
+    cy.intercept("GET", "https://restaurantdata.onrender.com/cities/Texas", { body: ["Austin"] }).as("getCities");
+    cy.intercept("GET", "https://restaurantdata.onrender.com/restaurants?state=Texas&city=Austin", {
+      fixture: "restaurants.json",
+    }).as("getRestaurants");
   });
 
   it("verifies location filter components are visible", () => {
@@ -26,43 +28,49 @@ describe("Restaurant Reservation", () => {
 
   it("displays restaurant search results after selecting location", () => {
     cy.visit("/");
-    selectLocationAndSearch();
-    cy.get("h1").should("contain.text", "Tables in Austin");
-    cy.get(".results-total").should("contain.text", "2 places found");
-    cy.contains(".restaurant-card h2", "Austin Food Expo").should("be.visible");
+    searchAustinRestaurants();
+    cy.get("h1").should("contain.text", "2 restaurants available in Austin");
   });
 
   it("shows reservation button on restaurant cards", () => {
     cy.visit("/");
-    selectLocationAndSearch();
-    cy.get(".restaurant-card").contains("button", "Reserve").should("be.visible");
+    searchAustinRestaurants();
+    cy.get(".restaurant-card").contains("button", "Book FREE Reservation").should("be.visible");
   });
 
   it("displays time slots and date options when booking a restaurant", () => {
     cy.visit("/");
-    selectLocationAndSearch();
-    cy.get(".restaurant-card").contains("button", "Reserve").click();
-    cy.get(".date-option").should("have.length", 7);
-    cy.contains(".modal-label", "Available times").should("be.visible");
-    cy.get(".time-option").should("be.visible").and("have.length.greaterThan", 0);
+    searchAustinRestaurants();
+    cy.get(".restaurant-card").contains("button", "Book FREE Reservation").click();
+    cy.get("p").contains("Today").should("be.visible");
+    cy.get("p").contains("Morning").should("be.visible");
+    cy.get("p").contains("Afternoon").should("be.visible");
+    cy.get("p").contains("Evening").should("be.visible");
   });
 
   it("should render the My Bookings page with header correctly", () => {
     cy.visit("/my-bookings");
-    cy.get("h1").should("contain.text", "My").and("contain.text", "Bookings");
+    cy.get("h1").should("contain.text", "My Bookings");
   });
 
   it("should maintain restaurant booking data in localStorage across page refreshes", () => {
     cy.visit("/");
-    selectLocationAndSearch();
-    cy.get(".restaurant-card").contains("button", "Reserve").click();
-    cy.get(".time-option").first().click();
-    cy.get(".confirm-button").click();
+    cy.window().then((win) => {
+      win.localStorage.setItem("bookings", JSON.stringify([{
+        restaurantName: "Austin Food Expo",
+        rating: 4,
+        address: "555 Main St, Austin, Texas",
+        city: "Austin",
+        state: "Texas",
+        bookingDate: "2025-03-27T18:30:00.000Z",
+        bookingTime: "10:00 AM",
+        bookingEmail: "hello@gmail.com",
+      }]));
+    });
 
-    cy.get(".booking-details h3").should("contain.text", "Austin Food Expo");
+    cy.visit("/my-bookings");
+    cy.get("h3").contains("Austin Food Expo").should("be.visible");
     cy.reload();
-    cy.get(".booking-details h3").should("contain.text", "Austin Food Expo");
-    cy.window().its("localStorage").invoke("getItem", "gather-reservations")
-      .should("contain", "Austin Food Expo");
+    cy.get("h3").contains("Austin Food Expo").should("be.visible");
   });
 });

@@ -6,9 +6,14 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://xrestaurantreservation-backend.onrender.com/api";
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "https://restaurantdata.onrender.com";
 const BOOKING_KEY = "gather-reservations";
 const TIMES = ["11:30 AM", "12:00 PM", "12:30 PM", "1:00 PM", "5:30 PM", "6:00 PM", "6:30 PM", "7:00 PM", "7:30 PM", "8:00 PM"];
+const TIME_PERIODS = [
+  { label: "Morning", times: ["11:30 AM"] },
+  { label: "Afternoon", times: ["12:00 PM", "12:30 PM", "1:00 PM"] },
+  { label: "Evening", times: ["5:30 PM", "6:00 PM", "6:30 PM", "7:00 PM", "7:30 PM", "8:00 PM"] },
+];
 const PHOTOS = [
   "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1100&q=85",
   "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1100&q=85",
@@ -18,8 +23,14 @@ const PHOTOS = [
 
 function readBookings() {
   try {
-    const stored = JSON.parse(localStorage.getItem(BOOKING_KEY) || "[]");
-    return Array.isArray(stored) ? stored : [];
+    const current = JSON.parse(localStorage.getItem(BOOKING_KEY) || "null");
+    const legacy = JSON.parse(localStorage.getItem("bookings") || "null");
+    const stored = Array.isArray(current) && current.length
+      ? current
+      : Array.isArray(legacy)
+        ? legacy
+        : [];
+    return Array.isArray(stored) ? stored.map(normalizeBooking).filter(Boolean) : [];
   } catch {
     return [];
   }
@@ -53,6 +64,31 @@ function normalizeRestaurant(item, index) {
     city: pick(item, ["city", "City"]),
     state: pick(item, ["state", "State"]),
     rating: Number.isFinite(rating) ? rating : 0,
+  };
+}
+
+function normalizeBooking(item, index) {
+  if (!item || typeof item !== "object") return null;
+  const restaurant = item.restaurant && typeof item.restaurant === "object" ? item.restaurant : null;
+  const restaurantName = restaurant?.name || pick(item, ["restaurantName", "name"]);
+  if (!restaurantName) return null;
+  const bookingDate = pick(item, ["date", "bookingDate", "reservationDate"]);
+  const restaurantId = String(restaurant?.id ?? item.restaurantId ?? `legacy-${index}`);
+
+  return {
+    ...item,
+    id: String(item.id ?? `booking-${index}-${restaurantId}`),
+    date: bookingDate.slice(0, 10),
+    time: pick(item, ["time", "bookingTime", "reservationTime"]),
+    guests: Number(item.guests ?? item.partySize ?? item.bookingGuests) || 2,
+    restaurant: restaurant || {
+      id: restaurantId,
+      name: restaurantName,
+      rating: Number(item.rating) || 0,
+      address: pick(item, ["address"]),
+      city: pick(item, ["city"]),
+      state: pick(item, ["state"]),
+    },
   };
 }
 
@@ -120,6 +156,7 @@ function App() {
 
   useEffect(() => {
     localStorage.setItem(BOOKING_KEY, JSON.stringify(bookings));
+    localStorage.setItem("bookings", JSON.stringify(bookings));
   }, [bookings]);
 
   useEffect(() => {
@@ -263,13 +300,13 @@ function App() {
 
       {page === "results" && <main className="inner-page">
         <button className="back-link" onClick={() => navigate("home")}><ArrowLeft size={16} /> Change location</button>
-        <div className="results-heading"><div><p className="eyebrow">A good place to start</p><h1>Tables in <em>{city || "your city"}</em></h1><p className="results-location"><MapPin size={15} /> {city}{city && state ? ", " : ""}{state}</p></div><div className="results-total">{restaurants.length} {restaurants.length === 1 ? "place" : "places"} found</div></div>
+        <div className="results-heading"><div><p className="eyebrow">A good place to start</p><h1>{restaurants.length} {restaurants.length === 1 ? "restaurant" : "restaurants"} available in <em>{city || "your city"}</em></h1><p className="results-location"><MapPin size={15} /> {city}{city && state ? ", " : ""}{state}</p></div><div className="results-total">{restaurants.length} {restaurants.length === 1 ? "place" : "places"} found</div></div>
         {loadingRestaurants ? <div className="loading-state"><span className="loader" /> Finding your places...</div> : restaurants.length ? <div className="restaurant-grid">
           {restaurants.map((restaurant, index) => <article className="restaurant-card" key={`${restaurant.id}-${index}`}>
             <div className="restaurant-photo"><img src={PHOTOS[index % PHOTOS.length]} alt="" loading="lazy" /><span className="photo-tag">A local favorite</span></div>
             <div className="restaurant-content"><div className="restaurant-title-row"><h2>{restaurant.name}</h2><span className="rating"><Star size={14} fill="currentColor" /> {restaurant.rating ? restaurant.rating.toFixed(1) : "New"}</span></div>
               <p className="restaurant-address"><MapPin size={14} /> {[restaurant.address, restaurant.city || city, restaurant.state || state].filter(Boolean).join(", ")}</p>
-              <div className="restaurant-card-bottom"><span className="cuisine-label">Neighborhood dining</span><button className="outline-button" onClick={() => setSelectedRestaurant(restaurant)}>Reserve <ArrowRight size={15} /></button></div>
+              <div className="restaurant-card-bottom"><span className="cuisine-label">Neighborhood dining</span><button className="outline-button" onClick={() => setSelectedRestaurant(restaurant)}>Book FREE Reservation <ArrowRight size={15} /></button></div>
             </div>
           </article>)}
         </div> : <div className="empty-state"><span className="empty-mark">✳</span><h2>No tables just yet.</h2><p>{error || "Try another location and we’ll see what’s cooking."}</p><button className="dark-button" onClick={() => navigate("home")}>Search another city <ArrowRight size={16} /></button></div>}
@@ -312,12 +349,13 @@ function BookingModal({ restaurant, dates, bookings, onClose, onSave }) {
       <p className="modal-restaurant"><MapPin size={14} /> {restaurant.name} · {[restaurant.city, restaurant.state].filter(Boolean).join(", ")}</p>
       <form onSubmit={submit}>
         <label className="modal-label"><CalendarDays size={15} /> Choose a day <span>Next 7 days</span></label>
+        <p className="date-today">Today</p>
         <div className="date-options">{dates.map((item) => {
           const value = dateKey(item);
           return <button type="button" className={date === value ? "date-option selected" : "date-option"} key={value} onClick={() => { setDate(value); setTime(""); setError(""); }}><span>{item.toLocaleDateString("en-US", { weekday: "short" })}</span><strong>{item.getDate()}</strong><small>{item.toLocaleDateString("en-US", { month: "short" })}</small></button>;
         })}</div>
         <div className="times-heading"><label className="modal-label"><Clock3 size={15} /> Available times</label><span>Local time</span></div>
-        {availableTimes.length ? <div className="time-options">{availableTimes.map((slot) => <button type="button" className={time === slot ? "time-option selected" : "time-option"} key={slot} onClick={() => { setTime(slot); setError(""); }}>{slot}</button>)}</div> : <p className="no-times">All times are booked on this date. Try another day.</p>}
+        {availableTimes.length ? TIME_PERIODS.map((period) => <div className="time-period" key={period.label}><p>{period.label}</p><div className="time-options">{period.times.filter((slot) => availableTimes.includes(slot)).map((slot) => <button type="button" className={time === slot ? "time-option selected" : "time-option"} key={slot} onClick={() => { setTime(slot); setError(""); }}>{slot}</button>)}</div></div>) : <p className="no-times">All times are booked on this date. Try another day.</p>}
         <label className="modal-label guests-label"><Users size={15} /> Guests <select value={guests} onChange={(event) => setGuests(event.target.value)}>{[1, 2, 3, 4, 5, 6, 7, 8].map((count) => <option key={count} value={count}>{count} {count === 1 ? "guest" : "guests"}</option>)}</select></label>
         {error && <p className="inline-error" role="alert">{error}</p>}
         <button className="confirm-button" type="submit">Confirm reservation <ArrowRight size={17} /></button>
