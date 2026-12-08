@@ -239,7 +239,7 @@ function App() {
                   {cities.map((item) => <li key={item}><button type="button" role="option" aria-selected={city === item} onClick={(event) => { event.stopPropagation(); setCity(item); setCityOpen(false); }}>{item}</button></li>)}
                 </ul>}
               </div>
-              <button id="searchBtn" className="search-button" type="submit" disabled={loadingRestaurants}><Search size={18} /><span>{loadingRestaurants ? "Searching..." : "Find restaurants"}</span><ArrowRight size={17} /></button>
+              <button id="searchBtn" className="search-button" type="submit" disabled={loadingRestaurants}><Search size={18} /><span>{loadingRestaurants ? "Searching..." : "Search"}</span><ArrowRight size={17} /></button>
             </div>
             {error && <p className="inline-error" role="alert">{error}</p>}
             <p className="search-footnote"><span className="tiny-spark">✳</span> A good night starts with a good table.</p>
