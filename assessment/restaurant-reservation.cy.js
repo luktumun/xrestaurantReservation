@@ -1,3 +1,4 @@
+
 const restaurant = {
   id: "restaurant-1",
   name: "The Cypress Table",
@@ -8,21 +9,19 @@ const restaurant = {
 };
 
 function chooseLocationAndSearch() {
-  cy.wait("@getStates");
   cy.get("#state .location-trigger").click();
   cy.get("#state-options [role=option]").contains("California").click();
-  cy.wait("@getCities");
   cy.get("#city .location-trigger").click();
   cy.get("#city-options [role=option]").contains("San Francisco").click();
   cy.get("#searchBtn").should("contain.text", "Search").click();
-  cy.wait("@getRestaurants");
+  cy.wait("@restaurants");
 }
 
 describe("Restaurant Reservation", () => {
   beforeEach(() => {
-    cy.intercept("GET", "**/api/states", { body: { states: ["California"] } }).as("getStates");
-    cy.intercept("GET", "**/api/cities/*", { body: { cities: ["San Francisco"] } }).as("getCities");
-    cy.intercept("GET", "**/api/restaurants*", { body: { restaurants: [restaurant] } }).as("getRestaurants");
+    cy.intercept("GET", "**/states", { body: { states: ["California"] } }).as("states");
+    cy.intercept("GET", "**/cities/California", { body: { cities: ["San Francisco"] } }).as("cities");
+    cy.intercept("GET", "**/restaurants*", { body: { restaurants: [restaurant] } }).as("restaurants");
   });
 
   it("verifies location filter components are visible", () => {

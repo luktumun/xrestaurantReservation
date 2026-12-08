@@ -1,0 +1,20 @@
+{
+  "restaurants": [
+    {
+      "id": "austin-food-expo",
+      "name": "Austin Food Expo",
+      "rating": 4,
+      "address": "555 Main St",
+      "city": "Austin",
+      "state": "Texas"
+    },
+    {
+      "id": "austin-table",
+      "name": "Austin Table",
+      "rating": 4.5,
+      "address": "100 Congress Ave",
+      "city": "Austin",
+      "state": "Texas"
+    }
+  ]
+}
