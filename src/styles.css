@@ -48,7 +48,7 @@ h1 em,h2 em{font-weight:500;color:var(--olive)}
 .search-kicker{text-transform:uppercase;letter-spacing:1.25px;font-size:9px;color:#77796f;font-weight:600}
 .step-count{font:italic 12px var(--serif);color:var(--olive)}.step-count span{color:#aaa99f}
 .location-fields{display:flex;align-items:end;gap:18px}
-.field{min-width:0;flex:1}
+.field{min-width:0;flex:1}.field>label{display:block}
 .field-label,.modal-label{font-size:10px;font-weight:600;display:flex;align-items:center;gap:7px;margin-bottom:9px}
 .field-label svg,.modal-label svg{color:var(--olive)}
 .select-wrap{display:flex;align-items:center;border-bottom:1px solid #d9d7ce;padding:0 0 9px;position:relative}

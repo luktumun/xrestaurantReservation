@@ -64,7 +64,7 @@ function dateKey(date) {
 }
 
 function App() {
-  const [page, setPage] = useState("home");
+  const [page, setPage] = useState(() => window.location.pathname === "/my-bookings" ? "bookings" : "home");
   const [states, setStates] = useState([]);
   const [cities, setCities] = useState([]);
   const [state, setState] = useState("");
@@ -120,6 +120,14 @@ function App() {
     localStorage.setItem(BOOKING_KEY, JSON.stringify(bookings));
   }, [bookings]);
 
+  useEffect(() => {
+    function syncPageWithLocation() {
+      setPage(window.location.pathname === "/my-bookings" ? "bookings" : "home");
+    }
+    window.addEventListener("popstate", syncPageWithLocation);
+    return () => window.removeEventListener("popstate", syncPageWithLocation);
+  }, []);
+
   const dates = useMemo(() => Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
     date.setHours(0, 0, 0, 0);
@@ -152,6 +160,8 @@ function App() {
 
   function navigate(nextPage) {
     setPage(nextPage);
+    const path = nextPage === "bookings" ? "/my-bookings" : "/";
+    if (window.location.pathname !== path) window.history.pushState({}, "", path);
     setMobileMenu(false);
     setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -206,15 +216,19 @@ function App() {
           <form className="search-card" onSubmit={searchRestaurants}>
             <div className="search-card-top"><span className="search-kicker">Start with a location</span><span className="step-count">01 <span>/ 02</span></span></div>
             <div className="location-fields">
-              <label className="field">
-                <span className="field-label"><MapPin size={14} /> State</span>
-                <span className="select-wrap"><select value={state} onChange={(event) => setState(event.target.value)} disabled={loadingStates}><option value="">{loadingStates ? "Loading states..." : "Choose a state"}</option>{states.map((item) => <option value={item} key={item}>{item}</option>)}</select><ChevronDown size={16} /></span>
-              </label>
+              <div id="state" className="field">
+                <label htmlFor="state-select">
+                  <span className="field-label"><MapPin size={14} /> State</span>
+                  <span className="select-wrap"><select id="state-select" value={state} onChange={(event) => setState(event.target.value)} disabled={loadingStates}><option value="">{loadingStates ? "Loading states..." : "Choose a state"}</option>{states.map((item) => <option value={item} key={item}>{item}</option>)}</select><ChevronDown size={16} /></span>
+                </label>
+              </div>
               <span className="field-divider" />
-              <label className="field">
-                <span className="field-label"><MapPin size={14} /> City</span>
-                <span className="select-wrap"><select value={city} onChange={(event) => setCity(event.target.value)} disabled={!state || loadingCities}><option value="">{!state ? "Choose a state first" : loadingCities ? "Loading cities..." : "Choose a city"}</option>{cities.map((item) => <option value={item} key={item}>{item}</option>)}</select><ChevronDown size={16} /></span>
-              </label>
+              <div id="city" className="field">
+                <label htmlFor="city-select">
+                  <span className="field-label"><MapPin size={14} /> City</span>
+                  <span className="select-wrap"><select id="city-select" value={city} onChange={(event) => setCity(event.target.value)} disabled={!state || loadingCities}><option value="">{!state ? "Choose a state first" : loadingCities ? "Loading cities..." : "Choose a city"}</option>{cities.map((item) => <option value={item} key={item}>{item}</option>)}</select><ChevronDown size={16} /></span>
+                </label>
+              </div>
               <button className="search-button" type="submit" disabled={loadingRestaurants}><Search size={18} /><span>{loadingRestaurants ? "Searching..." : "Find restaurants"}</span><ArrowRight size={17} /></button>
             </div>
             {error && <p className="inline-error" role="alert">{error}</p>}
