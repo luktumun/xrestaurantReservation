@@ -220,7 +220,7 @@ function App() {
             <div className="location-fields">
               <div id="state" className="field" onClick={() => setStateOpen((open) => !open)}>
                 <span className="field-label"><MapPin size={14} /> State</span>
-                <button className="select-wrap location-trigger" type="button" aria-haspopup="listbox" aria-expanded={stateOpen} aria-controls="state-options" disabled={loadingStates}>
+                <button className="select-wrap location-trigger" type="button" aria-haspopup="listbox" aria-expanded={stateOpen} aria-controls="state-options">
                   <span>{state || (loadingStates ? "Loading states..." : "Choose a state")}</span><ChevronDown size={16} />
                 </button>
                 {stateOpen && <ul id="state-options" className="location-options" role="listbox">
@@ -228,9 +228,9 @@ function App() {
                 </ul>}
               </div>
               <span className="field-divider" />
-              <div id="city" className="field" onClick={() => setCityOpen((open) => !open)}>
+              <div id="city" className="field" onClick={() => { if (state) setCityOpen((open) => !open); }}>
                 <span className="field-label"><MapPin size={14} /> City</span>
-                <button className="select-wrap location-trigger" type="button" aria-haspopup="listbox" aria-expanded={cityOpen} aria-controls="city-options" disabled={!state || loadingCities}>
+                <button className="select-wrap location-trigger" type="button" aria-haspopup="listbox" aria-expanded={cityOpen} aria-controls="city-options">
                   <span>{city || (!state ? "Choose a state first" : loadingCities ? "Loading cities..." : "Choose a city")}</span><ChevronDown size={16} />
                 </button>
                 {cityOpen && <ul id="city-options" className="location-options" role="listbox">
