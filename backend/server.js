@@ -8,6 +8,13 @@ const apiOrigin = "https://restaurantdata.onrender.com";
 app.use(cors());
 app.use(express.json());
 
+app.get("/", (_request, response) => {
+  response.json({
+    message: "Restaurant Reservation API is running.",
+    endpoints: ["/api/states", "/api/cities/:state", "/api/restaurants"],
+  });
+});
+
 async function forward(path) {
   const response = await fetch(`${apiOrigin}${path}`, {
     headers: { Accept: "application/json" },
